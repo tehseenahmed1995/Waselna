@@ -1,0 +1,54 @@
+# Free-tier demo stack for a single AWS EC2 instance (docs/deployment/AWS-FREE-TIER.md).
+#
+# Differences from the ECS topology in infra/terraform/:
+#   - one t3.micro runs everything through Docker Compose;
+#   - Redis runs as a local container instead of ElastiCache;
+#   - a single nginx proxy replaces the Application Load Balancer, routing
+#     /api/* to the backend, /app/* (websockets) to Reverb, and everything
+#     else to the SPA container, so the browser sees one origin;
+#   - PostgreSQL is the only managed piece (RDS db.t3.micro free tier).
+#
+# Run from this directory on the EC2 host:
+#   docker compose --env-file demo.env up -d
+name: waselna-demo
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+      - reverb
+    restart: unless-stopped
+  frontend:
+    image: ${WASELNA_FRONTEND_IMAGE:-waselna/frontend:demo}
+    restart: unless-stopped
+  backend:
+    image: ${WASELNA_BACKEND_IMAGE:-waselna/backend:demo}
+    env_file: demo.env
+    volumes:
+      # Shrink the baked php-fpm pool and opcache settings to fit t3.micro RAM.
+      - ./php-fpm-demo.conf:/usr/local/etc/php-fpm.d/zzz-demo.conf:ro
+      - ./php-demo.ini:/usr/local/etc/php/conf.d/zzz-demo.ini:ro
+    restart: unless-stopped
+  worker:
+    image: ${WASELNA_BACKEND_IMAGE:-waselna/backend:demo}
+    env_file: demo.env
+    command: ["php", "artisan", "queue:work", "--queue=default,notifications,payments,dispatch,reports", "--tries=3", "--sleep=1"]
+    volumes:
+      - ./php-demo.ini:/usr/local/etc/php/conf.d/zzz-demo.ini:ro
+    restart: unless-stopped
+  reverb:
+    image: ${WASELNA_BACKEND_IMAGE:-waselna/backend:demo}
+    env_file: demo.env
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    volumes:
+      - ./php-demo.ini:/usr/local/etc/php/conf.d/zzz-demo.ini:ro
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped

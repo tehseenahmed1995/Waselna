@@ -184,6 +184,8 @@ Data persists in Docker named volumes:
 ## Next Steps
 
 - Read [Architecture Documentation](./architecture/)
+- Deploy a zero-cost AWS demo: [Free Tier Deployment Guide](./deployment/AWS-FREE-TIER.md)
+- Deploy to production AWS with Terraform and the pipeline: [CI/CD and AWS Deployment Guide](./deployment/CICD.md)
 - Check [Task Board](../.kiro/specs/Waselna/tasks.md) for implementation status
 - Run tests: `docker compose exec backend ./vendor/bin/pest`
 

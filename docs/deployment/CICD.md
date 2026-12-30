@@ -4,6 +4,11 @@ This document explains how the Waselna platform is built, tested, and deployed t
 AWS, and lists every value you must supply manually. Anywhere you must plug in a
 real value, it is marked **`TODO(you)`** both here and in the code.
 
+> Deploying a **demo only**, without Terraform/ECS, inside the AWS free tier?
+> Use `docs/deployment/AWS-FREE-TIER.md` instead of this guide; it runs the same
+> production images on a single free-tier EC2 instance with an RDS free-tier
+> database. This guide is the real production topology.
+
 ---
 
 ## 1. What gets deployed
@@ -216,3 +221,9 @@ Rollback: re-run **Deploy** from an earlier commit, or
 Local dev still uses `docker-compose.yml` (see `docs/architecture/local.md`). The
 production Dockerfiles (`docker/backend-prod/`, `docker/frontend-prod/`) are
 separate from the dev image and are used only by the pipeline.
+
+Other deployment guides in this set:
+
+- `docs/deployment/AWS-FREE-TIER.md` - single EC2 instance, free-tier demo,
+  no Terraform and no pipeline.
+- This document - ECS Fargate + Terraform + GitHub Actions production pipeline.
